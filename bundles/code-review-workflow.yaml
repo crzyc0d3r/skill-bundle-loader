@@ -1,0 +1,9 @@
+name: ship-it
+skills:
+  - code-review
+  - testing
+  - pr-workflow
+  - deploy-checklist   # intentionally not registered -- demonstrates skip-on-missing
+instruction: |
+  Work through these in order. Do not open the PR until code-review and
+  testing both come back clean.
