@@ -1,4 +1,4 @@
-# skill-bundle-loader
+# Loading agent skill bundles
 
 A small, dependency-light (`pyyaml` only) reference implementation of
 **skill bundles**: a single YAML file that groups several independent
@@ -34,41 +34,18 @@ that make it actually usable day to day:
 
 | File | Responsibility |
 |---|---|
-| `skill_bundles/registry.py` | `SkillRegistry` — name → instruction-text lookup for individual skills. Can bulk-load a directory of `.md` files. |
-| `skill_bundles/bundle.py` | `Bundle` dataclass and `load_bundle()` / `load_bundles_dir()` — parses a bundle YAML file (`name`, `skills`, optional `instruction`) into a `Bundle`. |
-| `skill_bundles/resolver.py` | `BundleResolver` — the core: `resolve(name)` implements skip-on-missing, bundle-beats-skill collision handling, and always recomputes fresh (properties 1, 2, 4). |
-| `skill_bundles/adapters.py` | `PlatformAdapter` + `cli_adapter` / `dashboard_adapter` / `chat_adapter` — thin wrappers proving resolution is identical regardless of what invoked it (property 3). |
+| [`skill_bundles/registry.py`](skill_bundles/registry.py) | `SkillRegistry` — name → instruction-text lookup for individual skills. Can bulk-load a directory of `.md` files. |
+| [`skill_bundles/bundle.py`](skill_bundles/bundle.py) | `Bundle` dataclass and `load_bundle()` / `load_bundles_dir()` — parses a bundle YAML file (`name`, `skills`, optional `instruction`) into a `Bundle`. |
+| [`skill_bundles/resolver.py`](skill_bundles/resolver.py) | `BundleResolver` — the core: `resolve(name)` implements skip-on-missing, bundle-beats-skill collision handling, and always recomputes fresh (properties 1, 2, 4). |
+| [`skill_bundles/adapters.py`](skill_bundles/adapters.py) | `PlatformAdapter` + `cli_adapter` / `dashboard_adapter` / `chat_adapter` — thin wrappers proving resolution is identical regardless of what invoked it (property 3). |
 | `skills/*.md` | Three example individual skills (`code-review`, `testing`, `pr-workflow`). |
-| `bundles/code-review-workflow.yaml` | An example bundle (`ship-it`) that groups all three, plus a fourth skill that is deliberately never registered, to exercise the skip-on-missing path. |
-| `examples/demo.py` | Runs all four properties end to end against the example skills/bundle and prints what happened. |
-| `tests/test_resolver.py` | Unit tests for each of the four properties in isolation. |
+| [`bundles/code-review-workflow.yaml`](bundles/code-review-workflow.yaml) | An example bundle (`ship-it`) that groups all three, plus a fourth skill that is deliberately never registered, to exercise the skip-on-missing path. |
+| [`examples/demo.py`](examples/demo.py) | Runs all four properties end to end against the example skills/bundle and prints what happened. |
+| [`tests/test_resolver.py`](tests/test_resolver.py) | Unit tests for each of the four properties in isolation. |
 
 ## How the pieces fit together
 
-```mermaid
-flowchart TD
-    YAML["bundles/*.yaml"] -->|load_bundle| BUNDLE[Bundle: name, skills, instruction]
-    MD["skills/*.md"] -->|register_dir| REGISTRY[SkillRegistry]
-
-    BUNDLE --> RESOLVER[BundleResolver]
-    REGISTRY --> RESOLVER
-
-    RESOLVER -->|"resolve('ship-it')"| CHECK{invoked name is\na bundle?}
-    CHECK -->|"yes (bundle wins on collision)"| LOOKUP[look up each bundle skill\nin the registry]
-    CHECK -->|no| PLAIN[return the single skill's content]
-
-    LOOKUP --> FOUND{skill found?}
-    FOUND -->|yes| INCLUDE[include its content]
-    FOUND -->|"no (skip, not fatal)"| SKIP[record as skipped]
-
-    INCLUDE --> COMPOSE["compose fresh message\n(never cached)"]
-    SKIP --> COMPOSE
-    PLAIN --> COMPOSE
-
-    COMPOSE --> CLI[CLI adapter]
-    COMPOSE --> DASH[Dashboard adapter]
-    COMPOSE --> CHAT[Chat adapter]
-```
+![Loading agent skill bundles · Architecture and data flow](docs/architecture.svg)
 
 ## Run it
 
